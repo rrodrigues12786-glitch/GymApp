@@ -1,5 +1,3 @@
-// GymApp — ProfileViewModel.swift
-
 import Foundation
 import SwiftData
 import SwiftUI
@@ -14,6 +12,7 @@ import SwiftUI
     var routines: [WorkoutRoutine] = []
     var achievements: [Achievement] = []
     var favourites: [SavedExercise] = []
+    var profile: UserProfile?
 
     struct RoutineProgress: Identifiable {
         let id: String
@@ -24,14 +23,7 @@ import SwiftUI
     }
 
     var routineProgress: [RoutineProgress] {
-        if routines.isEmpty {
-            return [
-                RoutineProgress(id: "a", name: "Workout A — Push", progress: 0.65, color: .accentRed, exerciseCount: 6),
-                RoutineProgress(id: "b", name: "Workout B — Pull", progress: 0.80, color: .accentBlue, exerciseCount: 5),
-                RoutineProgress(id: "c", name: "Workout C — Legs", progress: 0.40, color: .accentGreen, exerciseCount: 7)
-            ]
-        }
-        return routines.enumerated().map { index, routine in
+        routines.enumerated().map { index, routine in
             let colors: [Color] = [.accentRed, .accentBlue, .accentGreen, .accentGold]
             let completed = routine.exercises.filter(\.isCompleted).count
             let total = max(routine.exercises.count, 1)
@@ -46,18 +38,77 @@ import SwiftUI
     }
 
     static let defaultAchievements: [(id: String, title: String, description: String, icon: String, threshold: Int)] = [
-        ("first_blood", "First Blood", "Complete your first workout", "🥊", 1),
+        ("first_blood", "First Blood", "Complete your first workout", "🎯", 1),
         ("streak_3", "3-Day Streak", "Work out 3 days in a row", "🔥", 3),
-        ("week_warrior", "Week Warrior", "7-day workout streak", "⚔️", 7),
-        ("grind_30", "30-Day Grind", "30-day workout streak", "💪", 30),
+        ("week_warrior", "Week Warrior", "7-day workout streak", "🛡️", 7),
+        ("grind_30", "30-Day Grind", "30-day workout streak", "⚙️", 30),
         ("century", "Century Club", "Complete 100 workouts", "🏆", 100)
     ]
 
+    static func icon(for achievementId: String) -> String {
+        defaultAchievements.first(where: { $0.id == achievementId })?.icon ?? "🏅"
+    }
+
+    static func checkAchievements(context: ModelContext) {
+        let descriptor = FetchDescriptor<Achievement>()
+        var existing = (try? context.fetch(descriptor)) ?? []
+
+        if existing.isEmpty {
+            for def in defaultAchievements {
+                let achievement = Achievement(
+                    id: def.id, title: def.title,
+                    descriptionText: def.description,
+                    icon: def.icon, threshold: def.threshold
+                )
+                context.insert(achievement)
+                existing.append(achievement)
+            }
+        }
+
+        let logsDescriptor = FetchDescriptor<WorkoutLog>(sortBy: [SortDescriptor(\.date, order: .reverse)])
+        let logs = (try? context.fetch(logsDescriptor)) ?? []
+        let total = logs.count
+        let streak = DateHelpers.computeStreak(dates: logs.map(\.date))
+
+        for achievement in existing {
+            let current: Int
+            switch achievement.id {
+            case "first_blood", "century": current = total
+            default: current = streak
+            }
+            achievement.current = current
+            if current >= achievement.threshold && achievement.unlockedAt == nil {
+                achievement.unlockedAt = Date()
+            }
+        }
+    }
+
     func loadData(context: ModelContext) {
+        loadProfile(context: context)
         loadStats(context: context)
         loadRoutines(context: context)
         loadAchievements(context: context)
         loadFavourites(context: context)
+    }
+
+    /// Fetches the single user profile, creating an empty one on first launch.
+    private func loadProfile(context: ModelContext) {
+        let descriptor = FetchDescriptor<UserProfile>(sortBy: [SortDescriptor(\.createdAt)])
+        if let existing = (try? context.fetch(descriptor))?.first {
+            profile = existing
+        } else {
+            let newProfile = UserProfile()
+            context.insert(newProfile)
+            profile = newProfile
+        }
+    }
+
+    func saveProfile(name: String, tagline: String, avatarImageData: Data?, context: ModelContext) {
+        guard let profile else { return }
+        profile.name = name.trimmingCharacters(in: .whitespaces)
+        profile.tagline = tagline.trimmingCharacters(in: .whitespaces)
+        profile.avatarImageData = avatarImageData
+        try? context.save()
     }
 
     private func loadStats(context: ModelContext) {
@@ -79,7 +130,7 @@ import SwiftUI
         totalExercises = (try? context.fetchCount(exerciseDescriptor)) ?? 0
     }
 
-    private func loadRoutines(context: ModelContext) {
+    func loadRoutines(context: ModelContext) {
         let descriptor = FetchDescriptor<WorkoutRoutine>(sortBy: [SortDescriptor(\.createdAt)])
         routines = (try? context.fetch(descriptor)) ?? []
     }
@@ -115,6 +166,8 @@ import SwiftUI
             if current >= achievement.threshold && achievement.unlockedAt == nil {
                 achievement.unlockedAt = Date()
             }
+            let expected = Self.icon(for: achievement.id)
+            if achievement.icon != expected { achievement.icon = expected }
         }
 
         achievements = existing.sorted { a, b in

@@ -1,5 +1,3 @@
-// GymApp — ExploreViewModel.swift
-
 import Foundation
 
 @Observable @MainActor class ExploreViewModel {
@@ -11,6 +9,9 @@ import Foundation
     var isLoading = false
     var isLoadingMore = false
     var errorMessage: String?
+    var exerciseNames: [Int: String] = [:]
+    var exerciseImages: [Int: URL] = [:]
+    var muscleImages: [Int: URL] = [:]
 
     func loadInitial() async {
         guard !isLoading else { return }
@@ -28,6 +29,7 @@ import Foundation
             exercises = response.results
             hasMore = response.next != nil
             currentPage = 2
+            resolveNames(for: response.results.map(\.id))
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -44,6 +46,7 @@ import Foundation
             exercises.append(contentsOf: response.results)
             hasMore = response.next != nil
             currentPage += 1
+            resolveNames(for: response.results.map(\.id))
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -68,10 +71,49 @@ import Foundation
             }
             hasMore = response.next != nil
             currentPage = 2
+            resolveNames(for: exercises.map(\.id))
         } catch {
             errorMessage = error.localizedDescription
         }
 
         isLoading = false
+    }
+
+    private func resolveNames(for ids: [Int]) {
+        guard !ids.isEmpty else { return }
+        Task { @MainActor [weak self] in
+            await ExerciseNameCache.shared.prefetch(ids: ids)
+            var resolved: [Int: String] = [:]
+            for id in ids {
+                resolved[id] = await ExerciseNameCache.shared.name(for: id)
+            }
+            self?.exerciseNames.merge(resolved) { _, new in new }
+        }
+    }
+
+    func updateName(_ name: String, for id: Int) {
+        exerciseNames[id] = name
+    }
+
+    func resolveName(for id: Int) {
+        guard exerciseNames[id] == nil else { return }
+        Task { [weak self] in
+            let resolved = await ExerciseNameCache.shared.name(for: id)
+            await MainActor.run { [weak self] in
+                self?.exerciseNames[id] = resolved
+            }
+        }
+    }
+
+    func resolveImages(for id: Int) {
+        guard exerciseImages[id] == nil, muscleImages[id] == nil else { return }
+        Task { [weak self] in
+            let image = await ExerciseNameCache.shared.imageURL(for: id)
+            let muscle = await ExerciseNameCache.shared.muscleImageURL(for: id)
+            await MainActor.run { [weak self] in
+                if let image { self?.exerciseImages[id] = image }
+                if let muscle { self?.muscleImages[id] = muscle }
+            }
+        }
     }
 }

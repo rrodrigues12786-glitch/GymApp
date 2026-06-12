@@ -1,5 +1,3 @@
-// GymApp — ImageCache.swift
-
 import Foundation
 import SwiftUI
 

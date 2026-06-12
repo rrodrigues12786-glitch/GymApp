@@ -1,5 +1,3 @@
-// GymApp — SearchView.swift
-
 import SwiftUI
 import SwiftData
 
@@ -29,7 +27,11 @@ struct SearchView: View {
             viewModel.loadRecentSearches(context: modelContext)
         }
         .task(id: viewModel.query) {
-            try? await Task.sleep(nanoseconds: 400_000_000)
+            do {
+                try await Task.sleep(nanoseconds: 400_000_000)
+            } catch {
+                return
+            }
             let trimmed = viewModel.query.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty {
                 await viewModel.search()
@@ -41,7 +43,6 @@ struct SearchView: View {
         }
     }
 
-    // MARK: - Search Bar
 
     private var searchBar: some View {
         HStack(spacing: 9) {
@@ -84,7 +85,6 @@ struct SearchView: View {
         .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
     }
 
-    // MARK: - Category Chips
 
     private var categoryChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -107,7 +107,6 @@ struct SearchView: View {
         }
     }
 
-    // MARK: - Content
 
     @ViewBuilder
     private var content: some View {
@@ -176,15 +175,22 @@ struct SearchView: View {
         ScrollView {
             LazyVStack(spacing: 8) {
                 ForEach(viewModel.results) { exercise in
+                    let categoryName = viewModel.categories.first(where: { $0.id == exercise.category })?.name ?? "Exercise"
                     NavigationLink(destination: ExerciseDetailView(exerciseId: exercise.id)) {
                         ExerciseRowCard(
-                            name: "Exercise #\(exercise.id)",
-                            meta: viewModel.categories.first(where: { $0.id == exercise.category })?.name ?? "Exercise",
+                            name: viewModel.exerciseNames[exercise.id] ?? "Exercise #\(exercise.id)",
+                            meta: categoryName,
                             tag: "\(exercise.muscles.count) muscles",
                             accent: accentColor(for: exercise.category),
                             pastel: pastelColor(for: exercise.category),
-                            emoji: "💪"
+                            symbol: categoryIcon(for: categoryName),
+                            imageURL: viewModel.exerciseImages[exercise.id],
+                            muscleImageURL: viewModel.muscleImages[exercise.id]
                         )
+                        .onAppear {
+                            viewModel.resolveName(for: exercise.id)
+                            viewModel.resolveImages(for: exercise.id)
+                        }
                     }
                     .buttonStyle(.plain)
                 }
@@ -204,7 +210,6 @@ struct SearchView: View {
     }
 }
 
-// MARK: - Recent Search Row
 
 private struct RecentSearchRow: View {
     let term: String

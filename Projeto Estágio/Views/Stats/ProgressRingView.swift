@@ -1,5 +1,3 @@
-// GymApp — ProgressRingView.swift
-
 import SwiftUI
 
 struct ProgressRingView: View {

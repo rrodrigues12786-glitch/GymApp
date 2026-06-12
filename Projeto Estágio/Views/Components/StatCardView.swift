@@ -1,5 +1,3 @@
-// GymApp — StatCardView.swift
-
 import SwiftUI
 
 struct StatCardView: View {

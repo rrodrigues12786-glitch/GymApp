@@ -1,5 +1,3 @@
-// GymApp — LocalModels.swift
-
 import Foundation
 import SwiftData
 
@@ -86,6 +84,26 @@ import SwiftData
         self.threshold = threshold
         self.current = current
         self.unlockedAt = unlockedAt
+    }
+}
+
+@Model class UserProfile {
+    var name: String
+    var tagline: String
+    @Attribute(.externalStorage) var avatarImageData: Data?
+    var createdAt: Date
+
+    init(name: String = "", tagline: String = "Fitness enthusiast", avatarImageData: Data? = nil, createdAt: Date = Date()) {
+        self.name = name
+        self.tagline = tagline
+        self.avatarImageData = avatarImageData
+        self.createdAt = createdAt
+    }
+
+    /// First letter of the name, uppercased, for the fallback avatar. Falls back to "?".
+    var initial: String {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? "?" : String(trimmed.prefix(1)).uppercased()
     }
 }
 

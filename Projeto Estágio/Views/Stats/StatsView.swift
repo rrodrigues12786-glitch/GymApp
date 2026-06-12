@@ -1,14 +1,36 @@
-// GymApp — StatsView.swift
-
 import SwiftUI
 import SwiftData
 
 struct StatsView: View {
     @State private var viewModel = StatsViewModel()
+    @State private var showWeightPicker = false
+    @State private var draftWeight: Double = 70.0
     @Environment(\.modelContext) private var modelContext
 
-    private let weekdayLabels = ["Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"]
-    private let activeIndex = 6
+    private var weekdayLabels: [String] {
+        let calendar = Calendar.current
+        let startOfWeek = DateHelpers.startOfWeek()
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEE"
+        return (0..<7).map { offset in
+            let date = calendar.date(byAdding: .day, value: offset, to: startOfWeek) ?? startOfWeek
+            return formatter.string(from: date)
+        }
+    }
+
+    private var activeIndex: Int {
+        let calendar = Calendar.current
+        let startOfWeek = DateHelpers.startOfWeek()
+        let diff = calendar.dateComponents([.day], from: startOfWeek, to: Date()).day ?? 0
+        return max(0, min(diff, 6))
+    }
+
+    private func heightRatio(for index: Int) -> Double {
+        let value = viewModel.dailyMinutes[index]
+        let max = viewModel.maxDailyMinutes
+        if max <= 0 { return 0.05 }
+        return Double(value) / Double(Swift.max(max, 1))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,9 +54,12 @@ struct StatsView: View {
         .task {
             viewModel.loadData(context: modelContext)
         }
+        .sheet(isPresented: $showWeightPicker) {
+            weightPickerSheet
+                .presentationDetents([.height(240)])
+        }
     }
 
-    // MARK: - Header
 
     private var header: some View {
         HStack {
@@ -48,7 +73,6 @@ struct StatsView: View {
         }
     }
 
-    // MARK: - Weight Section
 
     private var weightSection: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -56,10 +80,15 @@ struct StatsView: View {
                 .font(.system(size: 10))
                 .foregroundStyle(.white.opacity(0.4))
             HStack(alignment: .firstTextBaseline) {
-                Text("70,2 kg")
+                Text("\(viewModel.currentWeightKg, specifier: "%.1f") kg")
                     .font(.system(size: 34, weight: .black))
                     .foregroundStyle(.white)
                     .kerning(-1)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        draftWeight = viewModel.currentWeightKg
+                        showWeightPicker = true
+                    }
                 Spacer()
                 HStack(spacing: 6) {
                     Image(systemName: "chevron.down")
@@ -75,28 +104,22 @@ struct StatsView: View {
         }
     }
 
-    // MARK: - Bar Chart
 
     private var barChart: some View {
         HStack(alignment: .bottom, spacing: 5) {
             ForEach(0..<7, id: \.self) { index in
+                let minutes = viewModel.dailyMinutes[index]
                 BarColumn(
                     label: weekdayLabels[index],
-                    heightRatio: heightRatio(for: index),
+                    heightRatio: max(heightRatio(for: index), 0.05),
                     isActive: index == activeIndex,
-                    tooltip: index == activeIndex ? "3.2%" : nil
+                    tooltip: minutes > 0 ? "\(minutes) min" : nil
                 )
             }
         }
         .frame(height: 120)
     }
 
-    private func heightRatio(for index: Int) -> Double {
-        let ratios: [Double] = [0.35, 0.55, 0.4, 0.7, 0.5, 0.45, 0.9]
-        return ratios[index]
-    }
-
-    // MARK: - Goals Sheet
 
     private var goalsSheet: some View {
         VStack(spacing: 0) {
@@ -111,26 +134,19 @@ struct StatsView: View {
             }
             .padding(.bottom, 6)
 
-            GoalRow(
-                emoji: "💪", iconBg: .gymPastelRed,
-                name: "Arm & shoulder",
-                sub: "37% to goal",
-                progress: 0.37, color: .gymRed
-            )
-            dividerLine
-            GoalRow(
-                emoji: "🤚", iconBg: .gymPastelBlue,
-                name: "Hand grip",
-                sub: "90% to goal",
-                progress: 0.83, color: .gymBlue
-            )
-            dividerLine
-            GoalRow(
-                emoji: "🦵", iconBg: .gymPastelYellow,
-                name: "Leg muscle",
-                sub: "76% to goal",
-                progress: 0.83, color: .gymGold
-            )
+            ForEach(Array(viewModel.categoryProgress.enumerated()), id: \.element.id) { index, goal in
+                GoalRow(
+                    emoji: goal.emoji,
+                    iconBg: goal.iconBg,
+                    name: goal.name,
+                    sub: goal.sub,
+                    progress: goal.progress,
+                    color: goal.color
+                )
+                if index < viewModel.categoryProgress.count - 1 {
+                    dividerLine
+                }
+            }
 
             Spacer(minLength: 0)
         }
@@ -153,9 +169,43 @@ struct StatsView: View {
             .fill(Color(hex: "#F3F3F3"))
             .frame(height: 1)
     }
+
+    private var weightPickerSheet: some View {
+        VStack(spacing: 18) {
+            Text("Update Weight")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Color.gymDark)
+
+            Stepper(value: $draftWeight, in: 30...200, step: 0.5) {
+                Text("\(draftWeight, specifier: "%.1f") kg")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color.gymDark)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
+
+            Button {
+                viewModel.currentWeightKg = draftWeight
+                showWeightPicker = false
+            } label: {
+                Text("Save")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(Color.gymDark, in: RoundedRectangle(cornerRadius: 14))
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Color.gymSurface.ignoresSafeArea())
+        .onAppear {
+            draftWeight = viewModel.currentWeightKg
+        }
+    }
 }
 
-// MARK: - Header Button
 
 private struct HeaderButton: View {
     let system: String
@@ -171,7 +221,6 @@ private struct HeaderButton: View {
     }
 }
 
-// MARK: - Bar Column
 
 private struct BarColumn: View {
     let label: String
@@ -182,13 +231,13 @@ private struct BarColumn: View {
     var body: some View {
         VStack(spacing: 6) {
             ZStack(alignment: .top) {
-                if let tooltip, isActive {
+                if let tooltip {
                     Text(tooltip)
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.gymGreen, in: Capsule())
+                        .background(isActive ? Color.gymGreen : Color.white.opacity(0.3), in: Capsule())
                         .offset(y: -18)
                         .zIndex(1)
                 }
@@ -217,7 +266,6 @@ private struct BarColumn: View {
     }
 }
 
-// MARK: - Goal Row
 
 private struct GoalRow: View {
     let emoji: String
@@ -253,6 +301,7 @@ private struct GoalRow: View {
     StatsView()
         .modelContainer(for: [
             WorkoutLog.self, SavedExercise.self, Achievement.self,
-            WorkoutRoutine.self, RoutineExercise.self, RecentSearch.self
+            WorkoutRoutine.self, RoutineExercise.self, RecentSearch.self,
+            UserProfile.self
         ], inMemory: true)
 }

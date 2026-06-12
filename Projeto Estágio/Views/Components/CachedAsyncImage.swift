@@ -1,5 +1,3 @@
-// GymApp — CachedAsyncImage.swift
-
 import SwiftUI
 
 struct CachedAsyncImage: View {
@@ -29,12 +27,14 @@ struct CachedAsyncImage: View {
     }
 
     private var placeholder: some View {
-        ZStack {
-            Color.gray.opacity(0.1)
-            Image(systemName: "figure.strengthtraining.traditional")
-                .font(.title2)
-                .foregroundStyle(.gray.opacity(0.4))
-        }
+        RoundedRectangle(cornerRadius: 12)
+            .fill(Color(hex: "#F0F0F0"))
+            .frame(width: 46, height: 46)
+            .overlay(
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Color(hex: "#CCCCCC"))
+            )
     }
 
     private func loadImage() async {
@@ -53,7 +53,7 @@ struct CachedAsyncImage: View {
                 self.image = downloaded
             }
         } catch {
-            // Silently fail — placeholder stays visible
+           
         }
         isLoading = false
     }

@@ -1,5 +1,3 @@
-// GymApp — ExerciseCardView.swift
-
 import SwiftUI
 import SwiftData
 
@@ -37,14 +35,6 @@ struct ExerciseCardView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(categoryColor.opacity(0.12))
-                    .frame(width: 52, height: 52)
-                Text(categoryEmoji)
-                    .font(.system(size: 24))
-            }
-
             VStack(alignment: .leading, spacing: 4) {
                 Text("Exercise #\(exercise.id)")
                     .font(.system(size: 13, weight: .semibold))

@@ -1,5 +1,3 @@
-// GymApp — CategoryChipView.swift
-
 import SwiftUI
 
 struct CategoryChipView: View {

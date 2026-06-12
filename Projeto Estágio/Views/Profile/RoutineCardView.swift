@@ -1,5 +1,3 @@
-// GymApp — RoutineCardView.swift
-
 import SwiftUI
 
 struct RoutineCardView: View {

@@ -1,5 +1,3 @@
-// GymApp — ContentView.swift
-
 import SwiftUI
 import SwiftData
 

@@ -1,5 +1,3 @@
-// GymApp — DateHelpers.swift
-
 import Foundation
 
 nonisolated enum DateHelpers: Sendable {

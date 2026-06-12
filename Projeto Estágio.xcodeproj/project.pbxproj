@@ -6,11 +6,27 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		4C3BE74E2FC0ADAE00CE376F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4CCB139D2F7F6FE10058B696 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4CCB13A42F7F6FE10058B696;
+			remoteInfo = "Projeto Estágio";
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		4C3BE74A2FC0ADAE00CE376F /* Projeto EstágioTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Projeto EstágioTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		4CCB13A52F7F6FE10058B696 /* Projeto Estágio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Projeto Estágio.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		4CABCD012FC0ADAE00CE376F /* GymAppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GymAppTests;
+			sourceTree = "<group>";
+		};
 		4CCB13A72F7F6FE10058B696 /* Projeto Estágio */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = "Projeto Estágio";
@@ -19,6 +35,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		4C3BE7472FC0ADAE00CE376F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		4CCB13A22F7F6FE10058B696 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -33,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				4CCB13A72F7F6FE10058B696 /* Projeto Estágio */,
+				4CABCD012FC0ADAE00CE376F /* GymAppTests */,
 				4CCB13A62F7F6FE10058B696 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				4CCB13A52F7F6FE10058B696 /* Projeto Estágio.app */,
+				4C3BE74A2FC0ADAE00CE376F /* Projeto EstágioTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,6 +73,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		4C3BE7492FC0ADAE00CE376F /* Projeto EstágioTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C3BE7502FC0ADAE00CE376F /* Build configuration list for PBXNativeTarget "Projeto EstágioTests" */;
+			buildPhases = (
+				4C3BE7462FC0ADAE00CE376F /* Sources */,
+				4C3BE7472FC0ADAE00CE376F /* Frameworks */,
+				4C3BE7482FC0ADAE00CE376F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4C3BE74F2FC0ADAE00CE376F /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4CABCD012FC0ADAE00CE376F /* GymAppTests */,
+			);
+			name = "Projeto EstágioTests";
+			packageProductDependencies = (
+			);
+			productName = "Projeto EstágioTests";
+			productReference = 4C3BE74A2FC0ADAE00CE376F /* Projeto EstágioTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		4CCB13A42F7F6FE10058B696 /* Projeto Estágio */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4CCB13B02F7F6FE30058B696 /* Build configuration list for PBXNativeTarget "Projeto Estágio" */;
@@ -77,9 +125,13 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2630;
+				LastSwiftUpdateCheck = 2650;
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
+					4C3BE7492FC0ADAE00CE376F = {
+						CreatedOnToolsVersion = 26.5;
+						TestTargetID = 4CCB13A42F7F6FE10058B696;
+					};
 					4CCB13A42F7F6FE10058B696 = {
 						CreatedOnToolsVersion = 26.3;
 					};
@@ -100,11 +152,19 @@
 			projectRoot = "";
 			targets = (
 				4CCB13A42F7F6FE10058B696 /* Projeto Estágio */,
+				4C3BE7492FC0ADAE00CE376F /* Projeto EstágioTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		4C3BE7482FC0ADAE00CE376F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		4CCB13A32F7F6FE10058B696 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -115,6 +175,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		4C3BE7462FC0ADAE00CE376F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		4CCB13A12F7F6FE10058B696 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -124,7 +191,57 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		4C3BE74F2FC0ADAE00CE376F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4CCB13A42F7F6FE10058B696 /* Projeto Estágio */;
+			targetProxy = 4C3BE74E2FC0ADAE00CE376F /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		4C3BE7512FC0ADAE00CE376F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.rodrigues.rodrigo.Projeto-Esta-gioTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Projeto Estágio.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Projeto Estágio";
+			};
+			name = Debug;
+		};
+		4C3BE7522FC0ADAE00CE376F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "me.rodrigues.rodrigo.Projeto-Esta-gioTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Projeto Estágio.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Projeto Estágio";
+			};
+			name = Release;
+		};
 		4CCB13AE2F7F6FE30058B696 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -309,6 +426,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		4C3BE7502FC0ADAE00CE376F /* Build configuration list for PBXNativeTarget "Projeto EstágioTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C3BE7512FC0ADAE00CE376F /* Debug */,
+				4C3BE7522FC0ADAE00CE376F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		4CCB13A02F7F6FE10058B696 /* Build configuration list for PBXProject "Projeto Estágio" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

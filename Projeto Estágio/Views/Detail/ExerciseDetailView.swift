@@ -1,5 +1,3 @@
-// GymApp — ExerciseDetailView.swift
-
 import SwiftUI
 import SwiftData
 
@@ -10,6 +8,8 @@ struct ExerciseDetailView: View {
     @State private var isLoading = true
     @State private var errorMessage: String?
     @State private var isFavourite = false
+    @State private var videos: [ExerciseVideo] = []
+    @State private var isLoadingVideos = false
     @Environment(\.modelContext) private var modelContext
 
     var body: some View {
@@ -38,18 +38,17 @@ struct ExerciseDetailView: View {
         }
     }
 
-    // MARK: - Hero Image
 
     private var heroImage: some View {
         ZStack(alignment: .bottomLeading) {
-            let imageURL = info?.images.first(where: \.isMain)?.image ?? info?.images.first?.image
-
-            CachedAsyncImage(url: imageURL.flatMap(URL.init(string:)))
-                .frame(height: 250)
+            galleryView
+                .frame(height: 280)
                 .frame(maxWidth: .infinity)
                 .clipped()
 
             LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
+                .frame(height: 280)
+                .allowsHitTesting(false)
 
             if let info {
                 VStack(alignment: .leading, spacing: 6) {
@@ -70,7 +69,59 @@ struct ExerciseDetailView: View {
         }
     }
 
-    // MARK: - Detail Content
+    @ViewBuilder
+    private var galleryView: some View {
+        if let images = info?.images, !images.isEmpty {
+            TabView {
+                ForEach(images) { image in
+                    RemoteImageView(url: URL(string: image.image), fit: .cover)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .always))
+        } else {
+            ZStack {
+                Color.gymSurface
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.system(size: 64))
+                    .foregroundStyle(Color.gymDark.opacity(0.3))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func muscleDiagramSection(_ muscles: [Muscle]) -> some View {
+        if !muscles.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Muscles Worked")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Color.backgroundDark)
+
+                HStack(spacing: 12) {
+                    Spacer(minLength: 0)
+                    ForEach(muscles.prefix(3)) { muscle in
+                        RemoteImageView(url: muscleDiagramURL(muscle), fit: .contain)
+                            .frame(width: 80, height: 120)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(12)
+                .background(Color.gymPastelRed, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+
+    private func muscleDiagramURL(_ muscle: Muscle) -> URL? {
+        if let path = muscle.imageUrlMain, !path.isEmpty {
+            if path.hasPrefix("http") { return URL(string: path) }
+            let trimmed = path.hasPrefix("/") ? path : "/" + path
+            return URL(string: "https://wger.de" + trimmed)
+        }
+        return URL(string: "https://wger.de/static/images/muscles/main/muscle-\(muscle.id).svg")
+    }
+
 
     private var detailContent: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -82,16 +133,26 @@ struct ExerciseDetailView: View {
                     Task { await loadExercise() }
                 }
             } else if let info {
-                muscleSection(title: "Primary Muscles", muscles: info.muscles)
-                muscleSection(title: "Secondary Muscles", muscles: info.musclesSecondary)
-                equipmentSection(info.equipment)
+                if isLoadingVideos {
+                    ProgressView("Loading videos…")
+                        .frame(maxWidth: .infinity, minHeight: 60)
+                } else if !videos.isEmpty {
+                    videoSection
+                }
+                if !info.muscles.isEmpty || !info.musclesSecondary.isEmpty {
+                    muscleDiagramSection(info.muscles)
+                    muscleSection(title: "Primary Muscles", muscles: info.muscles)
+                    muscleSection(title: "Secondary Muscles", muscles: info.musclesSecondary)
+                }
+                if !info.equipment.isEmpty {
+                    equipmentSection(info.equipment)
+                }
                 descriptionSection(info.exerciseDescription)
             }
         }
         .padding(20)
     }
 
-    // MARK: - Muscles
 
     private func muscleSection(title: String, muscles: [Muscle]) -> some View {
         Group {
@@ -103,7 +164,7 @@ struct ExerciseDetailView: View {
 
                     FlowLayout(spacing: 8) {
                         ForEach(muscles) { muscle in
-                            Text(muscle.name)
+                            Text(muscle.displayName)
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(Color.accentBlue)
                                 .padding(.horizontal, 12)
@@ -117,7 +178,6 @@ struct ExerciseDetailView: View {
         }
     }
 
-    // MARK: - Equipment
 
     private func equipmentSection(_ equipment: [Equipment]) -> some View {
         Group {
@@ -147,7 +207,19 @@ struct ExerciseDetailView: View {
         }
     }
 
-    // MARK: - Description
+
+    private var videoSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Demo Videos")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Color.gymDark)
+
+            ForEach(videos.filter { $0.playableURL != nil || $0.embedURLString != nil }) { video in
+                ExerciseVideoCard(video: video)
+            }
+        }
+    }
+
 
     private func descriptionSection(_ text: String) -> some View {
         Group {
@@ -167,19 +239,31 @@ struct ExerciseDetailView: View {
         }
     }
 
-    // MARK: - Actions
 
     private func loadExercise() async {
         isLoading = true
         errorMessage = nil
 
         do {
-            info = try await WgerAPIClient.shared.fetchExerciseInfo(id: exerciseId)
+            let loaded = try await WgerAPIClient.shared.fetchExerciseInfo(id: exerciseId)
+            info = loaded
+            await loadVideos(from: loaded)
         } catch {
             errorMessage = error.localizedDescription
         }
 
         isLoading = false
+    }
+
+    private func loadVideos(from info: ExerciseInfo) async {
+        if !info.videos.isEmpty {
+            videos = info.videos
+            return
+        }
+        isLoadingVideos = true
+        let fetched = (try? await WgerAPIClient.shared.fetchVideos(exerciseBaseId: exerciseId)) ?? []
+        videos = fetched
+        isLoadingVideos = false
     }
 
     private func checkFavouriteStatus() {
@@ -217,7 +301,6 @@ struct ExerciseDetailView: View {
     }
 }
 
-// MARK: - Flow Layout
 
 nonisolated struct FlowLayout: Layout {
     var spacing: CGFloat = 8
@@ -259,7 +342,7 @@ nonisolated struct FlowLayout: Layout {
 
 #Preview {
     NavigationStack {
-        ExerciseDetailView(exerciseId: 345)
+        ExerciseDetailView(exerciseId: 203)
     }
     .modelContainer(for: [SavedExercise.self, WorkoutLog.self, Achievement.self, WorkoutRoutine.self, RoutineExercise.self, RecentSearch.self], inMemory: true)
 }

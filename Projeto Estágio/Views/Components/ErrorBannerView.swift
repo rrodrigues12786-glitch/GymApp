@@ -1,5 +1,3 @@
-// GymApp — ErrorBannerView.swift
-
 import SwiftUI
 
 struct ErrorBannerView: View {

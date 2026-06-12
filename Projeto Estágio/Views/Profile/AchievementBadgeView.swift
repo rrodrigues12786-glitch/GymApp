@@ -1,5 +1,3 @@
-// GymApp — AchievementBadgeView.swift
-
 import SwiftUI
 import SwiftData
 
@@ -22,18 +20,21 @@ struct AchievementBadgeView: View {
         }
     }
 
+    private var displayIcon: String {
+        let trimmed = achievement.icon.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? "🏅" : trimmed
+    }
+
     var body: some View {
         VStack(spacing: 6) {
             ZStack(alignment: .bottomTrailing) {
                 RoundedRectangle(cornerRadius: 16)
-                    .fill(tileColor)
+                    .fill(tileColor.opacity(isUnlocked ? 1 : 0.45))
                     .frame(width: 52, height: 52)
                     .overlay(
-                        Text(achievement.icon)
+                        Text(displayIcon)
                             .font(.system(size: 24))
                     )
-                    .grayscale(isUnlocked ? 0 : 1)
-                    .opacity(isUnlocked ? 1 : 0.55)
 
                 Circle()
                     .fill(isUnlocked ? Color.gymGold : Color(hex: "#888888"))

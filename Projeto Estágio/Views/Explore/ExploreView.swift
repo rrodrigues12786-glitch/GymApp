@@ -1,5 +1,3 @@
-// GymApp — ExploreView.swift
-
 import SwiftUI
 import SwiftData
 
@@ -7,9 +5,26 @@ struct ExploreView: View {
     @State private var viewModel = ExploreViewModel()
     @State private var showSearch = false
 
+    private var collectionCategories: [ExerciseCategory] {
+        Array(viewModel.categories.sorted { $0.name < $1.name }.prefix(3))
+    }
+
+    private var heroCardioCategory: ExerciseCategory? {
+        viewModel.categories.first { $0.name.lowercased().contains("cardio") }
+            ?? viewModel.categories.first { $0.id == 2 }
+    }
+
+    private var heroChestCategory: ExerciseCategory? {
+        viewModel.categories.first { $0.name.lowercased().contains("chest") }
+            ?? viewModel.categories.first { $0.id == 11 }
+    }
+
+    private let collectionBackgrounds: [Color] = [.gymPastelOrange, .gymPastelPurple, .gymPastelGreen]
+
     var body: some View {
         NavigationStack {
-            ScrollView {
+            ScrollViewReader { scrollProxy in
+                ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Discover")
                         .font(.system(size: 24, weight: .black))
@@ -19,45 +34,67 @@ struct ExploreView: View {
 
                     SectionHeader(title: "Popular Exercises", action: "See more →")
                     HStack(spacing: 8) {
-                        HeroCard(
-                            emoji: "🔥",
-                            title: "HIIT Cardio",
-                            subtitle: "15 workouts",
-                            rating: "4.9",
-                            bg: .gymRed
-                        )
-                        HeroCard(
-                            emoji: "💪",
-                            title: "Strength Plan",
-                            subtitle: "24 workouts",
-                            rating: "4.8",
-                            bg: .gymDark
-                        )
+                        Button {
+                            if let cat = heroCardioCategory {
+                                Task {
+                                    await viewModel.filterByCategory(cat.id)
+                                    withAnimation { scrollProxy.scrollTo("browseAll", anchor: .top) }
+                                }
+                            }
+                        } label: {
+                            HeroCard(
+                                symbol: "flame.fill",
+                                title: "HIIT Cardio",
+                                subtitle: "15 workouts",
+                                rating: "4.9",
+                                bg: .gymRed
+                            )
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            if let cat = heroChestCategory {
+                                Task {
+                                    await viewModel.filterByCategory(cat.id)
+                                    withAnimation { scrollProxy.scrollTo("browseAll", anchor: .top) }
+                                }
+                            }
+                        } label: {
+                            HeroCard(
+                                symbol: "dumbbell.fill",
+                                title: "Strength Plan",
+                                subtitle: "24 workouts",
+                                rating: "4.8",
+                                bg: .gymDark
+                            )
+                        }
+                        .buttonStyle(.plain)
                     }
                     .padding(.horizontal, 14)
 
-                    SectionHeader(title: "Our Collection", action: "See more →")
-                    VStack(spacing: 8) {
-                        CollectionCard(
-                            emoji: "🏋️",
-                            title: "Chest & abdominal exercises",
-                            subtitle: "💪 12 Exercise",
-                            bg: .gymPastelOrange
-                        )
-                        CollectionCard(
-                            emoji: "🤸",
-                            title: "Back & shoulder exercises",
-                            subtitle: "💪 12 Exercise",
-                            bg: .gymPastelPurple
-                        )
-                        CollectionCard(
-                            emoji: "🦵",
-                            title: "Leg & glute exercises",
-                            subtitle: "💪 10 Exercise",
-                            bg: .gymPastelGreen
-                        )
+                    if !collectionCategories.isEmpty {
+                        SectionHeader(title: "Our Collection", action: "See more →")
+                        VStack(spacing: 8) {
+                            ForEach(Array(collectionCategories.enumerated()), id: \.element.id) { index, category in
+                                let count = viewModel.exercises.filter { $0.category == category.id }.count
+                                Button {
+                                    Task {
+                                        await viewModel.filterByCategory(category.id)
+                                        withAnimation { scrollProxy.scrollTo("browseAll", anchor: .top) }
+                                    }
+                                } label: {
+                                    CollectionCard(
+                                        symbol: categoryIcon(for: category.name),
+                                        title: category.name,
+                                        subtitle: count > 0 ? "💪 \(count) Exercises" : "💪 Exercises",
+                                        bg: collectionBackgrounds[index % collectionBackgrounds.count]
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 14)
                     }
-                    .padding(.horizontal, 14)
 
                     if !viewModel.categories.isEmpty {
                         SectionHeader(title: "Categories", action: nil)
@@ -81,18 +118,24 @@ struct ExploreView: View {
 
                     if !viewModel.exercises.isEmpty {
                         SectionHeader(title: "Browse all", action: nil)
+                            .id("browseAll")
                         LazyVStack(spacing: 8) {
                             ForEach(viewModel.exercises) { exercise in
+                                let categoryName = viewModel.categories.first(where: { $0.id == exercise.category })?.name ?? "Unknown"
                                 NavigationLink(destination: ExerciseDetailView(exerciseId: exercise.id)) {
                                     ExerciseRowCard(
-                                        name: "Exercise #\(exercise.id)",
-                                        meta: viewModel.categories.first(where: { $0.id == exercise.category })?.name ?? "Unknown",
+                                        name: viewModel.exerciseNames[exercise.id] ?? "Exercise #\(exercise.id)",
+                                        meta: categoryName,
                                         tag: "\(exercise.muscles.count) muscles",
                                         accent: accentColor(for: exercise.category),
                                         pastel: pastelColor(for: exercise.category),
-                                        emoji: "💪"
+                                        symbol: categoryIcon(for: categoryName),
+                                        imageURL: viewModel.exerciseImages[exercise.id],
+                                        muscleImageURL: viewModel.muscleImages[exercise.id]
                                     )
                                     .onAppear {
+                                        viewModel.resolveName(for: exercise.id)
+                                        viewModel.resolveImages(for: exercise.id)
                                         if exercise.id == viewModel.exercises.last?.id {
                                             Task { await viewModel.loadNextPage() }
                                         }
@@ -142,6 +185,7 @@ struct ExploreView: View {
                     await viewModel.loadInitial()
                 }
             }
+            }
         }
     }
 
@@ -154,10 +198,24 @@ struct ExploreView: View {
     }
 }
 
+func categoryIcon(for name: String) -> String {
+    switch name.lowercased() {
+    case let n where n.contains("chest"): return "figure.strengthtraining.traditional"
+    case let n where n.contains("cardio"): return "figure.run"
+    case let n where n.contains("ab"): return "figure.core.training"
+    case let n where n.contains("arm"): return "dumbbell.fill"
+    case let n where n.contains("leg"): return "figure.walk"
+    case let n where n.contains("back"): return "figure.cooldown"
+    case let n where n.contains("calve"): return "figure.step.training"
+    case let n where n.contains("shoulder"): return "figure.boxing"
+    default: return "dumbbell.fill"
+    }
+}
+
 // MARK: - Hero Card
 
 private struct HeroCard: View {
-    let emoji: String
+    let symbol: String
     let title: String
     let subtitle: String
     let rating: String
@@ -165,13 +223,12 @@ private struct HeroCard: View {
 
     var body: some View {
         ZStack {
-            // Ghost emoji at trailing edge
             HStack {
                 Spacer()
-                Text(emoji)
-                    .font(.system(size: 52))
-                    .opacity(0.18)
-                    .padding(.trailing, -4)
+                Image(systemName: symbol)
+                    .font(.system(size: 52, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.22))
+                    .padding(.trailing, 6)
             }
 
             VStack(alignment: .leading, spacing: 0) {
@@ -201,10 +258,9 @@ private struct HeroCard: View {
     }
 }
 
-// MARK: - Collection Card
 
 private struct CollectionCard: View {
-    let emoji: String
+    let symbol: String
     let title: String
     let subtitle: String
     let bg: Color
@@ -213,10 +269,10 @@ private struct CollectionCard: View {
         ZStack {
             HStack {
                 Spacer()
-                Text(emoji)
-                    .font(.system(size: 46))
-                    .opacity(0.22)
-                    .padding(.trailing, 8)
+                Image(systemName: symbol)
+                    .font(.system(size: 42, weight: .semibold))
+                    .foregroundStyle(Color.gymDark.opacity(0.22))
+                    .padding(.trailing, 14)
             }
 
             HStack {
@@ -241,7 +297,6 @@ private struct CollectionCard: View {
     }
 }
 
-// MARK: - Exercise Row Card (shared)
 
 struct ExerciseRowCard: View {
     let name: String
@@ -249,14 +304,15 @@ struct ExerciseRowCard: View {
     let tag: String
     let accent: Color
     let pastel: Color
-    let emoji: String
+    let symbol: String
+    var imageURL: URL? = nil
+    var muscleImageURL: URL? = nil
 
     var body: some View {
         HStack(spacing: 11) {
-            RoundedRectangle(cornerRadius: 12)
-                .fill(pastel)
+            thumbnail
                 .frame(width: 46, height: 46)
-                .overlay(Text(emoji).font(.system(size: 22)))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(name)
@@ -280,6 +336,27 @@ struct ExerciseRowCard: View {
         .padding(.vertical, 11)
         .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
         .shadow(color: .black.opacity(0.05), radius: 2, y: 1)
+    }
+
+    @ViewBuilder
+    private var thumbnail: some View {
+        if let imageURL {
+            RemoteImageView(url: imageURL, fit: .cover)
+                .background(pastel)
+        } else if let muscleImageURL {
+            ZStack {
+                pastel
+                RemoteImageView(url: muscleImageURL, fit: .contain)
+                    .padding(4)
+            }
+        } else {
+            ZStack {
+                pastel
+                Image(systemName: symbol)
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(accent)
+            }
+        }
     }
 }
 

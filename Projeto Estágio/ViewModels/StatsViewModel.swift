@@ -1,5 +1,3 @@
-// GymApp — StatsViewModel.swift
-
 import Foundation
 import SwiftUI
 import SwiftData
@@ -15,6 +13,17 @@ nonisolated enum StatsPeriod: String, CaseIterable, Sendable {
     var selectedPeriod: StatsPeriod = .week
     var dailyMinutes: [Int] = Array(repeating: 0, count: 7)
 
+    private static let weightKey = "currentWeightKg"
+
+    var currentWeightKg: Double {
+        didSet { UserDefaults.standard.set(currentWeightKg, forKey: Self.weightKey) }
+    }
+
+    init() {
+        let stored = UserDefaults.standard.object(forKey: Self.weightKey) as? Double
+        self.currentWeightKg = stored ?? 70.0
+    }
+
     var totalSessions: Int { weeklyLogs.count }
     var totalMinutes: Int { weeklyLogs.reduce(0) { $0 + $1.durationMinutes } }
     var totalKcal: Int { weeklyLogs.reduce(0) { $0 + $1.kcalBurned } }
@@ -24,17 +33,35 @@ nonisolated enum StatsPeriod: String, CaseIterable, Sendable {
     struct CategoryGoal: Identifiable {
         let id: String
         let name: String
+        let sub: String
+        let emoji: String
+        let iconBg: Color
         let progress: Double
         let color: Color
     }
 
     var categoryProgress: [CategoryGoal] {
-        [
-            CategoryGoal(id: "strength", name: "Strength", progress: 0.75, color: .accentRed),
-            CategoryGoal(id: "cardio", name: "Cardio", progress: 0.45, color: .accentBlue),
-            CategoryGoal(id: "flexibility", name: "Flexibility", progress: 0.30, color: .accentGreen),
-            CategoryGoal(id: "endurance", name: "Endurance", progress: 0.60, color: .accentGold)
+        let pairs: [(id: String, name: String, keyword: String, emoji: String, iconBg: Color, color: Color)] = [
+            ("strength", "Strength", "strength", "💪", .gymPastelRed, .gymRed),
+            ("cardio", "Cardio", "cardio", "🏃", .gymPastelBlue, .gymBlue),
+            ("leg", "Leg muscle", "leg", "🦵", .gymPastelYellow, .gymGold),
+            ("arm", "Arm & shoulder", "arm", "🤚", .gymPastelGreen, .gymGreen)
         ]
+        return pairs.map { pair in
+            let count = weeklyLogs.filter {
+                $0.routineName.lowercased().contains(pair.keyword)
+            }.count
+            let progress = min(Double(count) / 3.0, 1.0)
+            return CategoryGoal(
+                id: pair.id,
+                name: pair.name,
+                sub: "\(count)/3 this week",
+                emoji: pair.emoji,
+                iconBg: pair.iconBg,
+                progress: progress,
+                color: pair.color
+            )
+        }
     }
 
     func loadData(context: ModelContext) {

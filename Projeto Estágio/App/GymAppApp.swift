@@ -1,5 +1,3 @@
-// GymApp — GymAppApp.swift
-
 import SwiftUI
 import SwiftData
 
@@ -15,7 +13,8 @@ struct GymAppApp: App {
             RoutineExercise.self,
             WorkoutLog.self,
             Achievement.self,
-            RecentSearch.self
+            RecentSearch.self,
+            UserProfile.self
         ])
     }
 }
